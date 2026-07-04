@@ -2,44 +2,346 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Korea Tools</title>
-<meta http-equiv="refresh" content="0; url=./taxi-checker/">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ソウルタクシー ぼったくり度診断</title>
 <style>
-  *{box-sizing:border-box;margin:0;padding:0;}
+  :root{
+    --bg1:#ff6b6b; --bg2:#ffd93d; --card:#ffffff; --ink:#2b2b2b;
+    --accent:#ff3b5c; --accent2:#3d5cff; --soft:#fff4e0; --radius:22px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
   body{
     font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;
-    background:linear-gradient(160deg,#ff6b6b,#ffd93d);
-    min-height:100vh; display:flex; align-items:center; justify-content:center;
-    padding:24px 18px;
+    background:linear-gradient(160deg,var(--bg1),var(--bg2));
+    min-height:100vh; min-height:100dvh;
+    display:flex; align-items:flex-start; justify-content:center;
+    color:var(--ink);
+    padding:0;
   }
-  .wrap{width:100%;max-width:480px;}
-  h1{color:#fff;font-size:24px;font-weight:900;margin-bottom:6px;text-shadow:0 2px 6px rgba(0,0,0,.15);}
-  .sub{color:rgba(255,255,255,.9);font-size:14px;margin-bottom:24px;}
-  .tool-card{
-    background:#fff;border-radius:20px;padding:20px;margin-bottom:14px;
-    box-shadow:0 10px 28px rgba(0,0,0,.15);
-    text-decoration:none;display:block;color:#2b2b2b;
+  .app{
+    width:100%; max-width:480px; min-height:100vh; min-height:100dvh;
+    display:flex; flex-direction:column; padding:20px 18px 40px;
+  }
+  .screen{ display:none; flex:1; flex-direction:column; animation:fadeIn .35s ease; }
+  .screen.active{ display:flex; }
+  @keyframes fadeIn{ from{opacity:0; transform:translateY(8px);} to{opacity:1; transform:translateY(0);} }
+
+  .badge{
+    align-self:flex-start; background:rgba(255,255,255,.85); color:var(--accent);
+    font-size:12px; font-weight:700; padding:6px 12px; border-radius:999px; margin-bottom:14px;
+    letter-spacing:.02em;
+  }
+  h1{ font-size:26px; line-height:1.35; margin:0 0 10px; color:#fff; text-shadow:0 2px 6px rgba(0,0,0,.15); }
+  .sub{ color:rgba(255,255,255,.95); font-size:14px; margin:0 0 22px; line-height:1.6; }
+
+  .card{
+    background:var(--card); border-radius:var(--radius); padding:22px 20px;
+    box-shadow:0 12px 30px rgba(0,0,0,.15); margin-bottom:16px;
+  }
+
+  .hero-emoji{ font-size:64px; text-align:center; margin:6px 0 4px; }
+
+  .btn{
+    display:block; width:100%; border:none; border-radius:16px; padding:16px 18px;
+    font-size:16px; font-weight:800; cursor:pointer; text-align:center;
+    background:var(--accent); color:#fff; box-shadow:0 8px 18px rgba(255,59,92,.35);
     transition:transform .12s ease;
   }
-  .tool-card:active{transform:scale(.98);}
-  .tool-card .icon{font-size:36px;margin-bottom:8px;}
-  .tool-card .name{font-size:17px;font-weight:800;margin-bottom:4px;}
-  .tool-card .desc{font-size:13px;color:#888;line-height:1.6;}
-  .tool-card .arrow{float:right;font-size:20px;color:#ff3b5c;margin-top:-28px;}
+  .btn:active{ transform:scale(.97); }
+  .btn.secondary{
+    background:#fff; color:var(--accent); border:2px solid var(--accent);
+    box-shadow:none; margin-top:10px;
+  }
+  .btn.ghost{
+    background:transparent; color:#fff; border:2px solid rgba(255,255,255,.7);
+    box-shadow:none; margin-top:10px;
+  }
+
+  .field{ margin-bottom:18px; }
+  .field label{ display:block; font-size:13px; font-weight:700; color:#666; margin-bottom:8px; }
+  .field .hint{ font-size:11px; color:#999; margin-top:6px; }
+  input[type=number]{
+    width:100%; font-size:20px; padding:14px 14px; border-radius:14px;
+    border:2px solid #eee; background:#fafafa; font-weight:700; color:var(--ink);
+  }
+  input[type=number]:focus{ outline:none; border-color:var(--accent); background:#fff; }
+
+  .chip-row{ display:flex; flex-wrap:wrap; gap:8px; }
+  .chip{
+    flex:1 1 auto; text-align:center; padding:12px 8px; border-radius:12px;
+    background:#f2f2f2; font-size:13px; font-weight:700; color:#555; cursor:pointer;
+    border:2px solid transparent; min-width:70px;
+  }
+  .chip.selected{ background:var(--soft); border-color:var(--accent); color:var(--accent); }
+
+  .progress{ display:flex; gap:6px; margin-bottom:18px; }
+  .progress span{ height:5px; flex:1; border-radius:3px; background:rgba(255,255,255,.4); }
+  .progress span.done{ background:#fff; }
+
+  /* Result screen */
+  .gauge-wrap{ text-align:center; margin:8px 0 6px; }
+  .gauge{ position:relative; width:200px; height:120px; margin:0 auto; }
+  .gauge svg{ width:200px; height:120px; }
+  .gauge-score{
+    position:absolute; bottom:0; left:0; right:0; text-align:center;
+  }
+  .gauge-score .num{ font-size:44px; font-weight:900; }
+  .gauge-score .label{ font-size:12px; color:#888; font-weight:700; }
+
+  .verdict-title{ font-size:22px; font-weight:900; text-align:center; margin:8px 0 4px; }
+  .verdict-desc{ font-size:14px; text-align:center; color:#666; margin:0 0 18px; line-height:1.7; }
+
+  .stat-row{ display:flex; gap:10px; margin-bottom:8px; }
+  .stat{ flex:1; background:#f7f7f9; border-radius:14px; padding:12px; text-align:center; }
+  .stat .v{ font-size:17px; font-weight:800; }
+  .stat .l{ font-size:11px; color:#999; margin-top:4px; }
+
+  .estimate-note{ font-size:10px; color:#bbb; text-align:center; margin-bottom:14px; line-height:1.5; }
+
+  .tips{ background:var(--soft); border-radius:14px; padding:14px 16px; font-size:13px; line-height:1.8; color:#7a5a10; margin-bottom:16px; }
+  .tips b{ display:block; margin-bottom:4px; font-size:13px; }
+
+  .share-box{
+    background:#1e1e2f; color:#fff; border-radius:14px; padding:14px 16px;
+    font-size:13px; line-height:1.8; margin-bottom:14px; white-space:pre-wrap;
+  }
+
+  .footer-note{ text-align:center; font-size:11px; color:rgba(255,255,255,.85); margin-top:auto; padding-top:18px; line-height:1.6; }
+  .toast{
+    position:fixed; bottom:24px; left:50%; transform:translateX(-50%);
+    background:#222; color:#fff; padding:10px 18px; border-radius:999px; font-size:13px;
+    opacity:0; pointer-events:none; transition:opacity .25s ease; z-index:99;
+  }
+  .toast.show{ opacity:1; }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <h1>Korea Tools</h1>
-  <p class="sub">韓国旅行・生活者向け 無料ツール集</p>
+<div class="app">
 
-  <a class="tool-card" href="./taxi-checker/">
-    <div class="icon">&#x1F696;</div>
-    <div class="name">ソウルタクシー ぼったくり度診断</div>
-    <div class="desc">距離・時間帯・請求額を入力するだけ。正規料金と比べてぼったくられていないか30秒で診断。</div>
-    <div class="arrow">&#x2192;</div>
-  </a>
+  <!-- SCREEN 1: Landing -->
+  <div class="screen active" id="screen-start">
+    <span class="badge">&#x1F695; 30秒でわかる</span>
+    <h1>そのタクシー代、<br>ぼったくられてない？</h1>
+    <p class="sub">ソウルの正規タクシー料金をもとに、支払った(請求された)金額があやしいかどうかをその場で診断します。無料・登録不要。</p>
+    <div class="card">
+      <div class="hero-emoji">&#x1F1F0;&#x1F1F7;&#x1F696;&#x1F4B8;</div>
+      <p style="text-align:center;font-size:13px;color:#888;margin:0 0 18px;">距離・時間帯・請求額を入れるだけ</p>
+      <button class="btn" onclick="goTo('screen-q1')">診断をはじめる &rarr;</button>
+    </div>
+    <p class="footer-note">&#x203B; 概算計算です。交通状況により正規料金にも誤差が生じます。<br>参考：ソウル市 タクシー料金基準（2026年時点）</p>
+  </div>
+
+  <!-- SCREEN 2: Q1 distance -->
+  <div class="screen" id="screen-q1">
+    <div class="progress"><span class="done"></span><span></span><span></span></div>
+    <h1 style="font-size:20px;">Q1. 乗った距離は<br>だいたい何kmでしたか？</h1>
+    <div class="card">
+      <div class="field">
+        <label>走行距離（km）</label>
+        <input type="number" id="distance" inputmode="decimal" placeholder="例：5.2" min="0" step="0.1">
+        <div class="hint">Googleマップの経路距離やナビ表示でOK</div>
+      </div>
+      <button class="btn" onclick="goTo('screen-q2')">次へ &rarr;</button>
+      <button class="btn ghost" style="color:#aaa;border-color:#ddd;" onclick="goTo('screen-start')">戻る</button>
+    </div>
+  </div>
+
+  <!-- SCREEN 3: Q2 time -->
+  <div class="screen" id="screen-q2">
+    <div class="progress"><span class="done"></span><span class="done"></span><span></span></div>
+    <h1 style="font-size:20px;">Q2. 乗車した時間帯は？</h1>
+    <div class="card">
+      <div class="field">
+        <label>時間帯を選択</label>
+        <div class="chip-row" id="timeChips">
+          <div class="chip" data-v="day">昼〜夕方<br>04:00-22:00</div>
+          <div class="chip" data-v="early">早め深夜<br>22:00-23:00</div>
+          <div class="chip" data-v="mid">深夜<br>23:00-02:00</div>
+          <div class="chip" data-v="late">未明<br>02:00-04:00</div>
+        </div>
+        <div class="hint">深夜は割増（ハルジュン）が正規料金に含まれます</div>
+      </div>
+      <button class="btn" onclick="goTo('screen-q3')">次へ &rarr;</button>
+      <button class="btn ghost" style="color:#aaa;border-color:#ddd;" onclick="goTo('screen-q1')">戻る</button>
+    </div>
+  </div>
+
+  <!-- SCREEN 4: Q3 fare charged -->
+  <div class="screen" id="screen-q3">
+    <div class="progress"><span class="done"></span><span class="done"></span><span class="done"></span></div>
+    <h1 style="font-size:20px;">Q3. 実際に請求・支払いした<br>金額は？</h1>
+    <div class="card">
+      <div class="field">
+        <label>請求額（ウォン）</label>
+        <input type="number" id="fare" inputmode="numeric" placeholder="例：15000" min="0" step="100">
+        <div class="hint">メーター表示額 or ドライバーに言われた額</div>
+      </div>
+      <button class="btn" onclick="calcResult()">診断結果を見る &#x1F50D;</button>
+      <button class="btn ghost" style="color:#aaa;border-color:#ddd;" onclick="goTo('screen-q2')">戻る</button>
+    </div>
+  </div>
+
+  <!-- SCREEN 5: Result -->
+  <div class="screen" id="screen-result">
+    <span class="badge">診断結果</span>
+    <div class="card">
+      <div class="gauge-wrap">
+        <div class="gauge">
+          <svg viewBox="0 0 200 120">
+            <path d="M10,110 A90,90 0 0,1 190,110" fill="none" stroke="#eee" stroke-width="16" stroke-linecap="round"/>
+            <path id="gaugeArc" d="M10,110 A90,90 0 0,1 190,110" fill="none" stroke="#ff3b5c" stroke-width="16" stroke-linecap="round" stroke-dasharray="283" stroke-dashoffset="283"/>
+          </svg>
+          <div class="gauge-score">
+            <div class="num" id="scoreNum">0</div>
+            <div class="label">ぼったくり度</div>
+          </div>
+        </div>
+      </div>
+      <div class="verdict-title" id="verdictTitle">-</div>
+      <p class="verdict-desc" id="verdictDesc">-</p>
+
+      <div class="stat-row">
+        <div class="stat"><div class="v" id="statEstimate">-</div><div class="l">正規料金の目安</div></div>
+        <div class="stat"><div class="v" id="statPaid">-</div><div class="l">実際の請求額</div></div>
+      </div>
+      <p class="estimate-note">&#x203B; 正規料金は距離ベースの概算です。渋滞・信号待ちによる時間加算や<br>経路の違いで実際の正規料金と差が出ることがあります。</p>
+
+      <div class="tips" id="tipsBox">
+        <b>&#x1F4A1; 次から使えるコツ</b>
+        <span id="tipsText"></span>
+      </div>
+
+      <div class="share-box" id="shareText"></div>
+      <button class="btn secondary" onclick="copyShare()">結果をコピーして共有 &#x1F4CB;</button>
+      <button class="btn" style="margin-top:10px;" onclick="resetAll()">もう一回診断する</button>
+    </div>
+    <p class="footer-note">正規タクシー：カカオTアプリの利用がおすすめ（配車・料金の透明性◎）</p>
+  </div>
+
+  <div class="toast" id="toast">コピーしました！</div>
 </div>
+
+<script>
+  let selectedTime = null;
+
+  document.getElementById('timeChips').addEventListener('click', function(e){
+    const chip = e.target.closest('.chip');
+    if(!chip) return;
+    document.querySelectorAll('#timeChips .chip').forEach(c => c.classList.remove('selected'));
+    chip.classList.add('selected');
+    selectedTime = chip.dataset.v;
+  });
+
+  function goTo(id){
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    window.scrollTo(0,0);
+  }
+
+  function surchargeRate(t){
+    // 22:00-23:00 and 02:00-04:00: 20% surcharge
+    // 23:00-02:00: 40% surcharge
+    switch(t){
+      case 'early': return 0.20;
+      case 'mid':   return 0.40;
+      case 'late':  return 0.20;
+      default:      return 0;
+    }
+  }
+
+  function estimateFare(distanceKm, timeKey){
+    // Seoul standard taxi (중형택시) rates (2026):
+    // Base fare: 4,800 KRW for first 1.6 km
+    // Additional: 100 KRW per 131 m (= 763.36 KRW/km)
+    // Note: time-based billing (100 KRW per 30-33 sec) applies during slow traffic
+    // but is not calculable from distance alone — see disclaimer.
+    const BASE = 4800;
+    const BASE_KM = 1.6;
+    const RATE_PER_KM = 100 / 0.131; // 131m per 100 won
+    let fare = BASE;
+    if(distanceKm > BASE_KM){
+      fare += (distanceKm - BASE_KM) * RATE_PER_KM;
+    }
+    const rate = surchargeRate(timeKey);
+    fare = fare * (1 + rate);
+    return Math.round(fare / 100) * 100;
+  }
+
+  function calcResult(){
+    const distance = parseFloat(document.getElementById('distance').value);
+    const fare = parseFloat(document.getElementById('fare').value);
+
+    if(!distance || distance <= 0){ alert('走行距離を入力してください'); goTo('screen-q1'); return; }
+    if(!selectedTime){ alert('時間帯を選択してください'); goTo('screen-q2'); return; }
+    if(!fare || fare <= 0){ alert('請求額を入力してください'); return; }
+
+    const estimate = estimateFare(distance, selectedTime);
+    const diffPct = ((fare - estimate) / estimate) * 100;
+    const score = Math.max(0, Math.min(100, Math.round(diffPct)));
+
+    const offset = 283 - (283 * score / 100);
+    document.getElementById('gaugeArc').style.strokeDashoffset = offset;
+    document.getElementById('scoreNum').textContent = score;
+
+    let title, desc, color, tips;
+    if(diffPct <= 5){
+      title = '✅ セーフ！良心的タクシー';
+      desc = '請求額はほぼ正規料金の範囲内です。良いドライバーさんに当たりましたね。';
+      color = '#2ecc71';
+      tips = '基本的にはメーター利用で問題なし。この調子で他の移動も安心してどうぞ。';
+    } else if(diffPct <= 20){
+      title = '🙂 誤差レベル（許容範囲）';
+      desc = '渋滞や遠回りなどで多少高くなった可能性があります。ぼったくりとは言い切れません。';
+      color = '#f1c40f';
+      tips = '次回は乗車前にGoogleマップでおおよそのルートを確認しておくと安心です。';
+    } else if(diffPct <= 45){
+      title = '⚠️ ちょっと怪しい…要注意';
+      desc = '正規料金よりかなり高めです。メーターを使っていたか、遠回りされていないか確認しましょう。';
+      color = '#e67e22';
+      tips = '次からは「カカオT（Kakao T）」アプリで配車すると、料金がアプリ内で確定されるので安心です。';
+    } else {
+      title = '🚨 完全にカモられてます！';
+      desc = 'ぼったくりの可能性が非常に高い金額です。同じドライバーの利用は避けましょう。';
+      color = '#e74c3c';
+      tips = '領収書（영수증 주세요）をもらう・車両番号を控える・悪質な場合はダンギ（120번 다산콜센터）や警察へ相談を。';
+    }
+
+    document.getElementById('gaugeArc').style.stroke = color;
+    document.getElementById('verdictTitle').textContent = title;
+    document.getElementById('verdictTitle').style.color = color;
+    document.getElementById('verdictDesc').textContent = desc;
+    document.getElementById('statEstimate').textContent = '₩' + estimate.toLocaleString();
+    document.getElementById('statPaid').textContent = '₩' + Math.round(fare).toLocaleString();
+    document.getElementById('tipsText').textContent = tips;
+
+    const shareMsg = `🚕ソウルタクシー ぼったくり度診断\n距離: ${distance}km / 請求額: ₩${Math.round(fare).toLocaleString()}\n正規料金の目安: ₩${estimate.toLocaleString()}\n→ ぼったくり度 ${score}点「${title.replace(/^\S+\s/, '')}」\n#韓国旅行 #ソウルタクシー`;
+    document.getElementById('shareText').textContent = shareMsg;
+
+    goTo('screen-result');
+  }
+
+  function copyShare(){
+    const text = document.getElementById('shareText').textContent;
+    const toast = document.getElementById('toast');
+    if(navigator.clipboard){
+      navigator.clipboard.writeText(text).then(showToast).catch(showToast);
+    } else {
+      showToast();
+    }
+    function showToast(){
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 1800);
+    }
+  }
+
+  function resetAll(){
+    document.getElementById('distance').value = '';
+    document.getElementById('fare').value = '';
+    document.querySelectorAll('#timeChips .chip').forEach(c => c.classList.remove('selected'));
+    selectedTime = null;
+    goTo('screen-start');
+  }
+</script>
 </body>
 </html>
