@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Korea Tools - 韓国旅行・生活お役立ちツール</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;
+    background:linear-gradient(160deg,#ff6b6b,#ffd93d);
+    min-height:100vh; display:flex; align-items:center; justify-content:center;
+    padding:24px 18px;
+  }
+  .wrap{width:100%;max-width:480px;}
+  h1{color:#fff;font-size:24px;font-weight:900;margin-bottom:6px;text-shadow:0 2px 6px rgba(0,0,0,.15);}
+  .sub{color:rgba(255,255,255,.9);font-size:14px;margin-bottom:24px;}
+  .tool-card{
+    background:#fff;border-radius:20px;padding:20px;margin-bottom:14px;
+    box-shadow:0 10px 28px rgba(0,0,0,.15);
+    text-decoration:none;display:block;color:#2b2b2b;
+    transition:transform .12s ease;
+  }
+  .tool-card:active{transform:scale(.98);}
+  .tool-card .icon{font-size:36px;margin-bottom:8px;}
+  .tool-card .name{font-size:17px;font-weight:800;margin-bottom:4px;}
+  .tool-card .desc{font-size:13px;color:#888;line-height:1.6;}
+  .tool-card .arrow{float:right;font-size:20px;color:#ff3b5c;margin-top:-28px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Korea Tools</h1>
+  <p class="sub">韓国旅行・生活者向け 無料ツール集</p>
+
+  <a class="tool-card" href="./taxi-checker/">
+    <div class="icon">&#x1F696;</div>
+    <div class="name">ソウルタクシー ぼったくり度診断</div>
+    <div class="desc">距離・時間帯・請求額を入力するだけ。正規料金と比べてぼったくられていないか30秒で診断。</div>
+    <div class="arrow">&#x2192;</div>
+  </a>
+</div>
+</body>
+</html>
